@@ -1,0 +1,75 @@
+
+services:
+
+#  nginx
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - webroot:/var/www/html
+    depends_on:
+      - frontend
+      - backend
+      - messenger-bot
+    networks:
+      - nawam-network
+    restart: unless-stopped
+
+  # Backend API (.NET)
+  backend:
+    build:
+      context: ./nawam-fabrics-backend
+      dockerfile: Dockerfile
+    ports:
+      - "7227:7227"
+    environment:
+      - PORT=7227
+      - ASPNETCORE_ENVIRONMENT=Production
+    networks:
+      - nawam-network
+    restart: unless-stopped
+
+  # Frontend (Vite + React)
+  frontend:
+    build:
+      context: ./nawam-fabrics-frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    env_file:
+      - ./nawam-fabrics-frontend/.env.production
+    depends_on:
+      - backend
+    networks:
+      - nawam-network
+    restart: unless-stopped
+
+  # Messenger Bot (Node.js)
+  messenger-bot:
+    build:
+      context: ./nawam-fabrics-messenger-bot
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - NODE_ENV=production
+    env_file:
+      - ./nawam-fabrics-messenger-bot/.env
+    depends_on:
+      - backend
+    networks:
+      - nawam-network
+    restart: unless-stopped
+
+networks:
+  nawam-network:
+    driver: bridge
+
+volumes:
+ webroot:
